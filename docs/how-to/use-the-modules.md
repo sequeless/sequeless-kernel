@@ -1,39 +1,66 @@
 # Use the modules
 
-This guide shows how to add the kernel modules to a Maven project.
+This guide describes how to add the kernel modules to a Maven project.
 
 ## Requirements
 
-- Java 21 or later. The modules target Java release 21.
-- Access to the Maven repository that hosts the modules.
+- Your project needs Java 21 or later.
+- The modules compile for Java release 21.
+- You need read access to the GitHub Packages repository that contains the modules.
 
 ## Declare the repository
 
-Copy the `<repositories>` block from `kernel-identity/pom.xml` into your POM. The repository identifier is `github`.
+Copy this `<repositories>` block into your POM. The repository identifier is `github`. The `<snapshots>` element matches `kernel-identity/pom.xml`.
 
-Add a server with identifier `github` to your `settings.xml` file. Set the username to your GitHub user name. Set the password to a token that has the `read:packages` scope. See [CONTRIBUTING.md](../../CONTRIBUTING.md) for token setup.
+```xml
+<repositories>
+  <repository>
+    <id>github</id>
+    <url>https://maven.pkg.github.com/sequeless/*</url>
+    <snapshots>
+      <enabled>true</enabled>
+    </snapshots>
+  </repository>
+</repositories>
+```
+
+Add a server with identifier `github` to your `settings.xml` file. Set the username to your GitHub user name. The token needs the `read:packages` scope. See [CONTRIBUTING.md](../../CONTRIBUTING.md) for more detail.
+
+```xml
+<settings>
+  <servers>
+    <server>
+      <id>github</id>
+      <username>YOUR_GITHUB_USERNAME</username>
+      <password>${env.PACKAGES_READ_TOKEN}</password>
+    </server>
+  </servers>
+</settings>
+```
+
+The password reads the token from the `PACKAGES_READ_TOKEN` environment variable. Set the variable before you run Maven.
 
 ## Add the dependencies
 
-Add one dependency for each module:
+Add one dependency for each module that you use.
 
 ```xml
 <dependency>
   <groupId>org.sequeless</groupId>
   <artifactId>kernel-identity</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 ```
 
-Use the same form for `kernel-values`. Replace 0.1.0 with the latest release version for each module. Release tags use the form `<module>-vX.Y.Z`. See the Release section of [README.md](../../README.md).
+Use the same form for `kernel-values`. Replace 0.1.1 with the current version of each module. Release tags use the form `<module>-vX.Y.Z`. See [Releases](../../README.md#releases) in the README.
 
 ## Parent POM
 
-The modules use the parent POM `sequeless-build-parent` version 0.1.3. Maven must resolve it from the same repository.
+The modules use the parent POM `sequeless-build-parent` version 0.1.3. Maven finds the parent POM in the same repository.
 
 ## Use a module
 
-The code in this section uses both modules.
+The example uses both modules.
 
 ```java
 import org.sequeless.kernel.identity.Principal;
@@ -46,8 +73,10 @@ public class Example {
     public static void main(String[] args) {
         Scope scope = new Scope(TenantId.DEFAULT, Principal.ANONYMOUS);
         ObjectId identifier = ObjectId.random();
-        Value name = Value.text("Ada");
+        Value name = Value.text("sample");
         System.out.println(scope + " " + identifier + " " + name);
     }
 }
 ```
+
+The example prints the scope, the identifier and the value.
