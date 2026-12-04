@@ -1,57 +1,136 @@
 # sequeless-kernel
 
-This library defines the identity and value types that Sequeless modules share.
-It contains two modules. Each module depends only on the Java platform.
+sequeless-kernel is a Java library. It defines the identity and value types that Sequeless modules share.
 
-Other Sequeless libraries use these types. For example, sequeless-expression returns its results as a `Value`.
+The library has two modules.
 
-## What the library does
+- `kernel-identity` describes the caller of a request.
+- `kernel-values` defines property values.
 
-- `kernel-identity` describes the caller of a request. A `Scope` holds a `TenantId` and a `Principal`.
-- `Principal` identifies the caller and its roles. `Principal.ANONYMOUS` represents an unauthenticated caller.
-- `TenantId.DEFAULT` names the default tenant.
-- `kernel-values` defines property values. `Value` is a sealed interface with eight types: text, integer, decimal, boolean, date-time, date, reference, and list.
-- `ObjectId` identifies an object. It wraps a UUID.
-- `ObjectNotFoundException` reports a missing or deleted object.
+Both modules depend only on the JDK.
 
-## Design
+## Who uses it
 
-- Both modules depend only on the JDK. A test checks that neither module depends on Spring.
-- Only the eight types in `kernel-values` can implement `Value`.
-- `Principal` and `ListValue` copy their collections when you construct them. Later changes to the original collection do not change the record.
-- This repo does not define ports or adapters. Other libraries, for example sequeless-expression, define ports that use these types.
+Use this library if your Java code needs the shared identity or value types.
+
+Other Sequeless repositories use these modules. For example, sequeless-expression returns a `Value`.
+
+## Status
+
+Both modules have a release. The current version of each module is 0.1.1.
+
+See [Releases](#releases) for the release tags.
+
+## Public contracts
+
+The table lists the public types in each module.
+
+| Type | Module | Contract |
+|---|---|---|
+| `Scope` | `kernel-identity` | `record Scope(TenantId tenantId, Principal principal)` |
+| `Principal` | `kernel-identity` | `record Principal(String id, Set<String> roles)`, constant `ANONYMOUS` with id `anonymous` |
+| `TenantId` | `kernel-identity` | `record TenantId(String value)`, constant `DEFAULT` with value `default` |
+| `Value` | `kernel-values` | `public sealed interface Value`, factories `text`, `integer`, `decimal`, `bool`, `dateTime`, `date`, `ref`, `list` |
+| `TextValue`, `IntegerValue`, `DecimalValue`, `BoolValue`, `DateTimeValue`, `DateValue`, `ReferenceValue`, `ListValue` | `kernel-values` | Permitted implementations of `Value` |
+| `ObjectId` | `kernel-values` | `record ObjectId(UUID value)`, methods `random()` and `parse(String)` |
+| `ObjectNotFoundException` | `kernel-values` | `public final class ObjectNotFoundException extends RuntimeException`, method `objectId()` |
+
+Only the eight types in `kernel-values` can implement `Value`.
+
+`ListValue` and `Principal` copy their collections when you create them. Later changes to the original collection do not change the copy.
+
+The diagram shows the eight types that implement `Value`.
+
+```mermaid
+classDiagram
+    class Value {
+        <<interface>>
+    }
+    class TextValue
+    class IntegerValue
+    class DecimalValue
+    class BoolValue
+    class DateTimeValue
+    class DateValue
+    class ReferenceValue
+    class ListValue
+    class ObjectId
+    Value <|.. TextValue
+    Value <|.. IntegerValue
+    Value <|.. DecimalValue
+    Value <|.. BoolValue
+    Value <|.. DateTimeValue
+    Value <|.. DateValue
+    Value <|.. ReferenceValue
+    Value <|.. ListValue
+    ReferenceValue --> ObjectId
+    ListValue --> Value
+    note for Value "Sealed. Permits TextValue, IntegerValue, DecimalValue, BoolValue, DateTimeValue, DateValue, ReferenceValue and ListValue"
+```
 
 ## Modules
+
+The root POM lists both modules. It has no release.
+
+```mermaid
+graph LR
+    root["Root POM"] -- lists --> identity["kernel-identity"]
+    root -- lists --> values["kernel-values"]
+    identity -- depends on --> jdk["JDK"]
+    values -- depends on --> jdk
+```
 
 | Module | Contents | Depends on |
 |---|---|---|
 | `kernel-identity` | `Scope`, `TenantId`, `Principal` | the JDK only |
 | `kernel-values` | `Value` and its eight types, `ObjectId`, `ObjectNotFoundException` | the JDK only |
 
-The modules are independent. Neither module depends on the other. The modules are split because `Value` changes at a different rate from identity.
+Neither module depends on the other. The modules are separate because `Value` changes at a different rate from identity.
 
-Each module is released on its own. Release tags use the form `<module>-vX.Y.Z`. The root POM is an aggregator and is never released.
+## Releases
+
+Each module has its own release tags. Release tags use the form `<module>-vX.Y.Z`. For example, the tag `kernel-values-v0.1.1` gives version 0.1.1.
+
+Both modules have version 0.1.1, released on 2026-11-13.
+
+The root POM has no release tags.
+
+## Direction
+
+Issue #1 is the only open issue. It tracks dependency updates from Renovate.
+
+No open issue plans a new module, an API change or a removal.
 
 ## Build
 
-Maven reads the GitHub Packages repository. You need a token with `read:packages` and a `github` server entry in `~/.m2/settings.xml`:
+Maven reads the modules from the GitHub Packages repository at `https://maven.pkg.github.com/sequeless/*`.
+
+Create a token that has the `read:packages` scope. Add a `github` server to your `~/.m2/settings.xml` file:
 
 ```xml
-<server>
-  <id>github</id>
-  <username>YOUR_GITHUB_USERNAME</username>
-  <password>${env.PACKAGES_READ_TOKEN}</password>
-</server>
+<settings>
+  <servers>
+    <server>
+      <id>github</id>
+      <username>YOUR_GITHUB_USERNAME</username>
+      <password>${env.PACKAGES_READ_TOKEN}</password>
+    </server>
+  </servers>
+</settings>
 ```
 
-Run the build:
+Replace `YOUR_GITHUB_USERNAME` with your GitHub user name. The password reads the token from the `PACKAGES_READ_TOKEN` environment variable.
+
+Set the variable and run the build:
 
 ```bash
-export PACKAGES_READ_TOKEN=<PAT with read:packages>
+export PACKAGES_READ_TOKEN=<token with read:packages>
 make verify    # ./mvnw -B verify
 ```
 
-The build needs JDK 25. The libraries compile for Java release 21. To format the code, run this command:
+The build needs JDK 25. The libraries compile for Java release 21.
+
+To format the code, run this command:
 
 ```bash
 ./mvnw -q -pl kernel-identity,kernel-values spotless:apply
@@ -61,61 +140,67 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow.
 
 ## Quick start
 
-Consumers need Java 21 or later at runtime. They also need the repository and the token described in Build.
+Consumers need Java 21 or later at runtime. They also need the settings file and token from the Build section.
 
-1. Declare the repository in your POM. Use the same declaration as this repo:
+1. Copy this `<repositories>` block into your POM. It matches the block in `kernel-identity/pom.xml`:
 
-```xml
-<repositories>
-  <repository>
-    <id>github</id>
-    <url>https://maven.pkg.github.com/sequeless/*</url>
-  </repository>
-</repositories>
-```
+   ```xml
+   <repositories>
+     <repository>
+       <id>github</id>
+       <url>https://maven.pkg.github.com/sequeless/*</url>
+       <snapshots>
+         <enabled>true</enabled>
+       </snapshots>
+     </repository>
+   </repositories>
+   ```
 
-2. Add a dependency for each module that you use. Set `<version>` to the latest release version. The tag `kernel-identity-v0.1.0` gives version 0.1.0.
+2. Add one dependency for each module that you use. Set `<version>` to the current version, 0.1.1:
 
-```xml
-<dependency>
-  <groupId>org.sequeless</groupId>
-  <artifactId>kernel-identity</artifactId>
-  <version><!-- latest release --></version>
-</dependency>
-```
+   ```xml
+   <dependency>
+     <groupId>org.sequeless</groupId>
+     <artifactId>kernel-identity</artifactId>
+     <version>0.1.1</version>
+   </dependency>
+   ```
 
-Use the same form for `kernel-values`.
+   Use the same form for `kernel-values`.
 
 3. Use the types in your code:
 
-```java
-import java.util.Set;
-import org.sequeless.kernel.identity.Principal;
-import org.sequeless.kernel.identity.Scope;
-import org.sequeless.kernel.identity.TenantId;
-import org.sequeless.kernel.values.ObjectId;
-import org.sequeless.kernel.values.Value;
+   ```java
+   import java.util.Set;
+   import org.sequeless.kernel.identity.Principal;
+   import org.sequeless.kernel.identity.Scope;
+   import org.sequeless.kernel.identity.TenantId;
+   import org.sequeless.kernel.values.ObjectId;
+   import org.sequeless.kernel.values.Value;
 
-public class Example {
-    public static void main(String[] args) {
-        Principal caller = new Principal("user-42", Set.of("editor"));
-        Scope scope = new Scope(TenantId.DEFAULT, caller);
-        ObjectId identifier = ObjectId.random();
-        Value name = Value.text("Ada");
-        System.out.println(scope + " " + identifier + " " + name);
-    }
-}
-```
+   public class Example {
+       public static void main(String[] args) {
+           Principal caller = new Principal("caller-42", Set.of("editor"));
+           Scope scope = new Scope(TenantId.DEFAULT, caller);
+           ObjectId identifier = ObjectId.random();
+           Value name = Value.text("sample");
+           System.out.println(scope + " " + identifier + " " + name);
+       }
+   }
+   ```
 
-For more detail, see [Use the modules](docs/how-to/use-the-modules.md).
+   The example prints the scope, the identifier and the value.
+
+For more detail, read [Use the modules](docs/how-to/use-the-modules.md).
 
 ## Documentation
 
-- [Use the modules](docs/how-to/use-the-modules.md): add the modules to a Maven project.
-- [CONTRIBUTING.md](CONTRIBUTING.md): set up the build and follow the contributor workflow.
-- [PROVENANCE.md](PROVENANCE.md): where the code came from.
-- Architecture decisions are in [docs/adr/](docs/adr/). Domain terms are in [GLOSSARY.md](GLOSSARY.md).
+- [Use the modules](docs/how-to/use-the-modules.md) describes how to add the modules to a Maven project.
+- [CONTRIBUTING.md](CONTRIBUTING.md) describes how to build the code and follow the contributor workflow.
+- [PROVENANCE.md](PROVENANCE.md) describes the origin of the code.
+- [docs/adr/](docs/adr/) contains the architecture decisions.
+- [GLOSSARY.md](GLOSSARY.md) defines the domain terms.
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+The Apache License 2.0 applies to the code. See [LICENSE](LICENSE).
