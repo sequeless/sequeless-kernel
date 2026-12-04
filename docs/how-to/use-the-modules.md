@@ -52,7 +52,7 @@ Add one dependency for each module that you use.
 </dependency>
 ```
 
-Use the same form for `kernel-values`. Replace 0.1.1 with the current version of each module. Release tags use the form `<module>-vX.Y.Z`. See [Releases](../../README.md#releases) in the README.
+Use the same form for `kernel-values`. Replace 0.1.1 with the current version of each module. Release tags use the form `<module>-vX.Y.Z`. See [Status](../../README.md#status) in the README.
 
 ## Parent POM
 
