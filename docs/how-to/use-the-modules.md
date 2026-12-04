@@ -32,13 +32,13 @@ Add a server with identifier `github` to your `settings.xml` file. Set the usern
     <server>
       <id>github</id>
       <username>YOUR_GITHUB_USERNAME</username>
-      <password>${env.PACKAGES_READ_TOKEN}</password>
+      <password>${env.GITHUB_PACKAGES_TOKEN}</password>
     </server>
   </servers>
 </settings>
 ```
 
-The password reads the token from the `PACKAGES_READ_TOKEN` environment variable. Set the variable before you run Maven.
+The password reads the token from the `GITHUB_PACKAGES_TOKEN` environment variable. Set the variable before you run Maven.
 
 ## Add the dependencies
 

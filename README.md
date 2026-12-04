@@ -126,7 +126,7 @@ Prerequisites:
 
 - JDK 25. The libraries compile for Java release 21.
 - The Maven wrapper (`./mvnw`) is committed. You need no local Maven install.
-- A GitHub token with the `read:packages` scope. Export it as `PACKAGES_READ_TOKEN` before you build. See [Use the modules](docs/how-to/use-the-modules.md) for the `github` server entry in `settings.xml`.
+- A GitHub token with the `read:packages` scope. Export it as `GITHUB_PACKAGES_TOKEN` before you build. See [Use the modules](docs/how-to/use-the-modules.md) for the `github` server entry in `settings.xml`.
 
 Run the first command to build and verify the repo. The second command formats the code.
 
